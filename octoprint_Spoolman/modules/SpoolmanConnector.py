@@ -1,6 +1,7 @@
 # coding=utf-8
 from __future__ import absolute_import
 
+import os
 import requests
 from requests.adapters import HTTPAdapter, Retry
 
@@ -164,11 +165,15 @@ class SpoolmanConnector():
             status_forcelist = [ 500, 502, 503, 504 ]
         )
 
+        originalRcbEnvironmentVariable = os.environ['REQUESTS_CA_BUNDLE']
+
         try:
             session = requests.Session()
             session.verify = self.verifyConfig
 
             session.mount(self.instanceUrl, HTTPAdapter(max_retries=retries))
+
+            os.environ.pop('REQUESTS_CA_BUNDLE')
 
             response = session.put(
                 url = endpointUrl,
@@ -180,6 +185,8 @@ class SpoolmanConnector():
             )
         except Exception as caughtException:
             return self._handleSpoolmanConnectionError(caughtException)
+        finally:
+            os.environ['REQUESTS_CA_BUNDLE'] = originalRcbEnvironmentVariable
 
         if response.status_code == 404:
             return self._handleSpoolmanError(
